@@ -171,6 +171,8 @@ body{
 @keyframes fieldIn{from{opacity:0}to{opacity:.55}}
 @keyframes fieldTw{from{opacity:.25}to{opacity:.7}}
 
+.field{transition:opacity 2.4s ease}
+.conv .field{opacity:.15}
 .mote{fill:#fff;opacity:0;filter:drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 5px var(--c))}
 .motes{transition:opacity 1s ease}
 
@@ -496,34 +498,196 @@ body{
   $('#nameInput').addEventListener('input',e=>setName(e.target.value));
   setName(who); setLight(lightKey);
 
-  /* sound (off by default, browsers need a tap first) */
-  let snd=false, ac;
+  /* ============ audio: two independent systems ============
+     BGM: recorded music, one scene at a time, crossfaded between two media elements.
+     SFX: small procedural sounds. Each has its own gain bus and both feed one master bus.
+     `snd` is the single master switch. Nothing is created, loaded or played until the first tap on it. */
+  let snd=false, ac, bus=null;
+  const AUD={master:1,bgm:.75,sfx:1};   /* internal volumes, 0..1. The page shows one switch; ?bgm= and ?sfx= or starAlignAudio.setVolume() can tune them */
+  {const vol=k=>{const v=parseFloat(q.get(k));return isFinite(v)?Math.max(0,Math.min(1,v)):null};
+   const b=vol('bgm'),s=vol('sfx');if(b!==null)AUD.bgm=b;if(s!==null)AUD.sfx=s}
   const AC=()=>ac||(ac=new (window.AudioContext||window.webkitAudioContext)());
+  function buses(){
+    const a=AC();
+    if(!bus){
+      const m=a.createGain(),b=a.createGain(),s=a.createGain();
+      m.gain.value=snd?AUD.master:0;b.gain.value=AUD.bgm;s.gain.value=AUD.sfx;
+      b.connect(m);s.connect(m);m.connect(a.destination);
+      bus={master:m,bgm:b,sfx:s};
+    }
+    return bus;
+  }
+  function setVolume(kind,v){
+    if(!(kind in AUD))return;
+    AUD[kind]=Math.max(0,Math.min(1,+v||0));
+    if(bus&&ac)bus[kind].gain.setTargetAtTime(kind==='master'&&!snd?0:AUD[kind],ac.currentTime,.05);
+  }
+
+  /* ---- SFX (procedural) ---- */
+  const sfxPlay=fn=>{if(!snd)return;try{const a=AC();if(a.state==='suspended')a.resume();fn(a.currentTime)}catch(e){}};
   function tone(f,t0,dur,vol){
     const a=AC(),o=a.createOscillator(),g=a.createGain();
     o.type='sine';o.frequency.value=f;
     g.gain.setValueAtTime(0.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
-    o.connect(g).connect(a.destination);o.start(t0);o.stop(t0+dur+.05);
+    o.connect(g).connect(buses().sfx);o.start(t0);o.stop(t0+dur+.05);
   }
-  function chime(){
-    if(!snd)return;
-    try{const a=AC();if(a.state==='suspended')a.resume();const t=a.currentTime;
-      [659.25,783.99,987.77,1318.51,1567.98].forEach((f,i)=>{tone(f,t+i*.11,1.8,.05);tone(f*2,t+i*.11,1,.012)});
-    }catch(e){}
+  const sfxTap=()=>sfxPlay(t=>tone(1174.66,t,.4,.03));                                                   /* star tap */
+  const sfxStar=n=>sfxPlay(t=>{const f=NOTES[n%NOTES.length];tone(f,t,1.5,.035);tone(f*2,t,.8,.008)});   /* a star is found */
+  const sfxFlare=()=>sfxPlay(t=>{tone(392,t,2.4,.03);tone(587.33,t+.12,2.4,.022);tone(783.99,t+.24,2.2,.015)});   /* chart lights up */
+  const sfxCrystal=()=>sfxPlay(t=>[783.99,987.77,1318.51,1567.98,2093].forEach((f,i)=>{tone(f,t+i*.13,2.6,.04);tone(f*1.5,t+i*.13+.05,1.4,.01)}));   /* crystal reveal */
+  function chime(){                                                                                       /* seal breaking, join button */
+    sfxPlay(t=>{[659.25,783.99,987.77,1318.51,1567.98].forEach((f,i)=>{tone(f,t+i*.11,1.8,.05);tone(f*2,t+i*.11,1,.012)})});
   }
-  function rustle(){
-    if(!snd)return;
-    try{const a=AC(),len=(a.sampleRate*.35)|0,b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);
+  function rustle(){                                                                                      /* envelope and paper */
+    sfxPlay(()=>{
+      const a=AC(),len=(a.sampleRate*.35)|0,b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);
       for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
       const s=a.createBufferSource();s.buffer=b;
       const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=2400;
-      const g=a.createGain();g.gain.value=.05;s.connect(f).connect(g).connect(a.destination);s.start();
-    }catch(e){}
+      const g=a.createGain();g.gain.value=.05;s.connect(f).connect(g).connect(buses().sfx);s.start();
+    });
   }
+
+  /* ---- BGM (recorded music) ---- */
+  const BGM_TRACKS={
+    silent:{url:'assets/audio/the-silent-night.mp3',vol:.9},      /* opening and constellation discovery */
+    align:{url:'assets/audio/the-stars-align.mp3',vol:.9},        /* revelation, and the envelope that follows */
+    letter:{url:'assets/audio/a-letter-to-remember.mp3',vol:.9}   /* reading the letter */
+  };
+  const SILENT_WAV='data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+  const BGM={want:'silent',slots:[],fallback:false,blocked:false,warmed:{}};
+  /* delayed audio work (fade-out cleanup, prefetch) is tracked in one registry, like the intro timers */
+  const aT=new Set();
+  const aLater=(fn,ms)=>{const id=setTimeout(()=>{aT.delete(id);fn()},ms);aT.add(id);return id};
+  const aClear=id=>{if(id){clearTimeout(id);aT.delete(id)}};
+
+  /* called inside the tap on the sound switch: creates two media elements and unlocks them for later programmatic play */
+  function bgmInit(){
+    if(BGM.slots.length||BGM.fallback)return;
+    const probe=document.createElement('audio');
+    if(!probe.canPlayType||!probe.canPlayType('audio/mpeg')){BGM.fallback=true;return}
+    const a=AC(),b=buses(),route=location.protocol!=='file:';   /* a file:// page cannot route media through Web Audio */
+    for(let i=0;i<2;i++){
+      const el=new Audio();el.preload='auto';el.loop=true;el.setAttribute('playsinline','');
+      const sl={el,g:null,url:'',name:null,state:'idle',cleanup:0,tail:0,vt:0,dip:false};
+      if(route){try{const src=a.createMediaElementSource(el),g=a.createGain();g.gain.value=0;src.connect(g);g.connect(b.bgm);sl.g=g}catch(e){}}
+      if(!sl.g){try{el.volume=0}catch(e){}}
+      el.addEventListener('error',()=>{if(sl.state!=='idle')bgmFail()});
+      el.src=SILENT_WAV;sl.url=SILENT_WAV;
+      const p=el.play();if(p&&p.then)p.then(()=>el.pause()).catch(()=>{});
+      BGM.slots.push(sl);
+    }
+  }
+  function ramp(sl,to,dur){
+    if(sl.g){const g=sl.g.gain,t=AC().currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(to,t+Math.max(.02,dur));return}
+    clearInterval(sl.vt);const from=sl.el.volume,t0=performance.now();
+    sl.vt=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/(dur*1000));try{sl.el.volume=from+(to-from)*k}catch(e){}if(k>=1)clearInterval(sl.vt)},60);
+  }
+  function hardStop(sl){
+    aClear(sl.cleanup);sl.cleanup=0;clearInterval(sl.tail);clearInterval(sl.vt);
+    try{sl.el.pause()}catch(e){}
+    if(sl.g){sl.g.gain.cancelScheduledValues(0);sl.g.gain.value=0}else{try{sl.el.volume=0}catch(e){}}
+    sl.state='idle';sl.name=null;sl.dip=false;
+  }
+  function fadeOut(sl,dur){
+    aClear(sl.cleanup);clearInterval(sl.tail);sl.state='out';ramp(sl,0,dur);
+    sl.cleanup=aLater(()=>hardStop(sl),dur*1000+150);
+  }
+  function fadeIn(sl,tr,dur){
+    aClear(sl.cleanup);sl.cleanup=0;sl.state='in';sl.dip=false;
+    const p=sl.el.play();
+    if(p&&p.catch)p.catch(err=>{
+      if(err&&err.name==='AbortError')return;
+      if(err&&err.name==='NotAllowedError'){BGM.blocked=true;hardStop(sl);return}   /* retried on the next tap */
+      bgmFail();
+    });
+    ramp(sl,tr.vol,dur);
+    sl.cleanup=aLater(()=>{sl.cleanup=0;if(sl.state==='in')sl.state='on'},dur*1000);
+    /* a loop restarts from a quiet tail: dip before the end, swell back after, so the seam is soft */
+    clearInterval(sl.tail);
+    sl.tail=setInterval(()=>{
+      const rem=sl.el.duration-sl.el.currentTime;
+      if(sl.state!=='on'||!isFinite(rem))return;
+      const want=rem<2.4;
+      if(want!==sl.dip){sl.dip=want;ramp(sl,want?tr.vol*.2:tr.vol,want?1.6:2.4)}
+    },250);
+  }
+  function warm(name){
+    const u=BGM_TRACKS[name].url;if(BGM.warmed[u]||!window.fetch)return;BGM.warmed[u]=1;
+    aLater(()=>{try{fetch(u,{cache:'force-cache'}).catch(()=>{})}catch(e){}},6000);
+  }
+  /* go to a scene's track. Same track: nothing. Other track: old one fades out while the new one fades in, never more than two at once. */
+  function bgmGo(name,dur){
+    BGM.want=name;
+    if(!snd||document.hidden)return;
+    if(BGM.fallback){procGo(name);return}
+    if(!BGM.slots.length)return;
+    const tr=BGM_TRACKS[name];
+    let live=BGM.slots.find(sl=>sl.name===name&&sl.state!=='idle');
+    BGM.slots.forEach(sl=>{if(sl!==live&&(sl.state==='in'||sl.state==='on'))fadeOut(sl,dur||2.2)});
+    if(live&&live.state!=='out')return;
+    if(!live){
+      live=BGM.slots.find(sl=>sl.state==='idle'&&sl.url===tr.url)||BGM.slots.find(sl=>sl.state==='idle')||BGM.slots.find(sl=>sl.state==='out');
+      if(!live)return;
+      if(live.state!=='idle')hardStop(live);
+      if(live.url!==tr.url){live.el.src=tr.url;live.url=tr.url}
+      live.name=name;
+    }
+    fadeIn(live,tr,dur||2.6);
+    if(name==='silent')warm('align');else if(name==='align')warm('letter');
+  }
+  /* if the files cannot be played, the old procedural layers carry the scene instead */
+  function bgmFail(){BGM.fallback=true;BGM.slots.forEach(hardStop);if(snd&&!document.hidden)procGo(BGM.want)}
+  function procGo(name){
+    musStart();
+    musLevel(name==='silent'?Math.max(1,MUS.level):name==='align'?4:2);
+  }
+
+  function audioToggle(){
+    const a=AC();if(a.state==='suspended')a.resume();
+    const b=buses();
+    b.master.gain.cancelScheduledValues(a.currentTime);
+    if(snd){
+      b.master.gain.setTargetAtTime(AUD.master,a.currentTime,.08);
+      bgmInit();bgmGo(BGM.want,1.6);
+      if(BGM.fallback)procGo(BGM.want);
+    }else{
+      b.master.gain.setTargetAtTime(0,a.currentTime,.12);
+      BGM.slots.forEach(sl=>{if(sl.state!=='idle')fadeOut(sl,.5)});
+      musStop(.6);
+    }
+  }
+  function audioHalt(){
+    aT.forEach(clearTimeout);aT.clear();
+    BGM.slots.forEach(hardStop);musStop(.1);
+  }
+  /* a hidden tab must be silent: stop at once, remember the position, come back with a fade */
+  document.addEventListener('visibilitychange',()=>{
+    if(!ac)return;
+    try{
+      if(document.hidden){
+        BGM.slots.forEach(sl=>{if(sl.state!=='idle')hardStop(sl)});
+        musStop(.1);
+        if(ac.state==='running')ac.suspend();
+      }else if(snd){
+        ac.resume().then(()=>bgmGo(BGM.want,1.6)).catch(()=>{});
+      }
+    }catch(e){}
+  });
+  addEventListener('pagehide',audioHalt);
+  /* a tap after the system paused audio (call, lock screen) or after a blocked play */
+  addEventListener('pointerdown',()=>{
+    if(!snd||!ac||document.hidden)return;
+    if(ac.state!=='running')ac.resume().catch(()=>{});
+    if(BGM.blocked){BGM.blocked=false;bgmGo(BGM.want,1.2)}
+  },{passive:true,capture:true});
+  window.starAlignAudio={setVolume,state:()=>({sound:snd,volumes:{...AUD},scene:BGM.want,fallback:BGM.fallback,tracks:BGM.slots.map(sl=>({name:sl.name,state:sl.state}))})};
+
   $('#snd').addEventListener('click',e=>{
     snd=!snd;e.currentTarget.setAttribute('aria-pressed',String(snd));
-    e.currentTarget.textContent=snd?'ปิดเสียง':'เปิดเสียง';musToggle();
-    if(snd){try{const a=AC();if(a.state==='suspended')a.resume();tone(987.77,a.currentTime,.9,.04)}catch(_){}}
+    e.currentTarget.textContent=snd?'ปิดเสียง':'เปิดเสียง';
+    try{audioToggle()}catch(err){}
+    if(snd)sfxPlay(t=>tone(987.77,t,.9,.04));
   });
 
   /* canvas: stars, pointer sparkles, burst */
@@ -623,20 +787,20 @@ body{
     later(()=>{env.classList.add('open');rustle()},350);
     later(()=>burst.classList.add('on'),500);
     later(()=>{
-      env.classList.add('rise');
+      env.classList.add('rise');rustle();
       if(!reduce){flash.animate([{opacity:0},{opacity:.55},{opacity:0}],{duration:900});spawn(r.left+r.width/2,r.top+r.height*.2,50,{s:2.4,r:4,max:1600})}
     },1300);
     later(()=>{
       env.classList.add('away');stage.classList.add('reading');
       cardWrap.inert=false;cardWrap.scrollTop=0;cardWrap.classList.add('show');
-      card.focus({preventScroll:true});state='reading';
+      card.focus({preventScroll:true});state='reading';bgmGo('letter',2.6);
     },2150);
     later(typeAll,2900);
   }
   env.addEventListener('click',openEnv);
 
   function replay(){
-    if(state!=='reading')return;state='closing';timers.forEach(clearTimeout);timers=[];
+    if(state!=='reading')return;state='closing';timers.forEach(clearTimeout);timers=[];bgmGo('align',2.4);
     cancelAnimationFrame(typeRaf);
     cardWrap.classList.remove('show');cardWrap.inert=true;stage.classList.remove('reading');
     timers.push(setTimeout(()=>{
@@ -731,7 +895,7 @@ body{
     if(MUS.on){musLevel(MUS.level);return}
     try{
       const a=AC();if(a.state==='suspended')a.resume();
-      const m=a.createGain();m.gain.value=0;m.connect(a.destination);
+      const m=a.createGain();m.gain.value=0;m.connect(buses().bgm);
       MUS.master=m;MUS.nodes=[m];
       const layer=(freqs,type,gain,lp,lfoHz)=>{
         const g=a.createGain();g.gain.value=0;g.connect(m);
@@ -760,13 +924,8 @@ body{
     MUS.on=false;
     const nodes=MUS.nodes;MUS.nodes=[];
     try{AC().destination;MUS.master.gain.setTargetAtTime(0,AC().currentTime,fade/3)}catch(e){}
-    setTimeout(()=>nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}),fade*1000+300);
+    aLater(()=>nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}),fade*1000+300);
   }
-  function musToggle(){if(snd){if(state==='intro')musStart()}else musStop(1.2)}
-  document.addEventListener('visibilitychange',()=>{
-    if(!ac)return;
-    try{if(document.hidden){if(ac.state==='running')ac.suspend()}else if(snd&&ac.state==='suspended')ac.resume()}catch(e){}
-  });
 
   /* builds one hidden constellation. Nothing is shown until the player follows the light. */
   function build(){
@@ -790,7 +949,8 @@ body{
     map.innerHTML='<ellipse cx="200" cy="130" rx="188" ry="118"/><path d="M12 34V12H34M366 12H388V34M388 226V248H366M34 248H12V226"/><path d="M194 130h12M200 124v12"/>';
     cst.appendChild(map);
     /* a few faint stars, and the shape's unlinked stars, so the sky is not empty */
-    const fieldStar=(x,y,r)=>{const c=mk('circle',{class:'fs',cx:x.toFixed(1),cy:y.toFixed(1),r:r.toFixed(2)});c.style.setProperty('--d',R(.2,2.6).toFixed(2)+'s');cst.appendChild(c)};
+    const field=mk('g',{class:'field'});cst.appendChild(field);
+    const fieldStar=(x,y,r)=>{const c=mk('circle',{class:'fs',cx:x.toFixed(1),cy:y.toFixed(1),r:r.toFixed(2)});c.style.setProperty('--d',R(.2,2.6).toFixed(2)+'s');field.appendChild(c)};
     for(let i=0;i<12;i++){const x=R(8,392),y=R(8,252);if(P.some(q=>Math.hypot(q.x-x,q.y-y)<26))continue;fieldStar(x,y,R(.7,1.6))}
     P.forEach((q,i)=>{if(!adj[i].length)fieldStar(q.x,q.y,[1,1.6,2.2][q.m])});
 
@@ -852,7 +1012,7 @@ body{
     const q=G.P[i],n=G.n++;
     q.cs.style.setProperty('--d',delay.toFixed(2)+'s');q.cs.classList.add('on');
     iLater(()=>{
-      if(snd){try{const a=AC();if(a.state==='suspended')a.resume();tone(NOTES[n%NOTES.length],a.currentTime,1.5,.035)}catch(e){}}
+      sfxStar(n);
       if(!reduce){
         const r=sky.getBoundingClientRect(),x=r.left+q.x/400*r.width,y=r.top+q.y/260*r.height;
         spawn(x,y,3,{s:1.3,r:4.6,max:2400,c:LIGHTS[lightKey].c});
@@ -918,20 +1078,20 @@ body{
       spawn(rb.left+rb.width/2,rb.top+rb.height/2,16,{s:2,r:3.2,max:1200});
       try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}
     }
-    if(snd){try{const a=AC();if(a.state==='suspended')a.resume();tone(1174.66,a.currentTime,.4,.03)}catch(e){}}
+    sfxTap();
     if(G.k===0){show(cap1,false);sky.classList.add('mapon');starGainT=.6}
     hideBeacon();revealStep();
   });
 
   /* every line is drawn: hold, flare, then lines and stars fold into the crystal in one continuous move */
   function revelation(){
-    G.busy=true;hideBeacon();musLevel(4);
+    G.busy=true;hideBeacon();bgmGo('align',3);
     sky.classList.add('hold');starGainT=.9;
     iLater(()=>{
       sky.classList.add('lit');starGainT=1;
       const r=sky.getBoundingClientRect();
       if(!reduce){spawn(r.left+r.width/2,r.top+r.height/2,50,{s:2.6,r:4,max:2000});flash.animate([{opacity:0},{opacity:.18,offset:.4},{opacity:0}],{duration:1800,easing:'ease-in-out'})}
-      if(snd)chime();
+      sfxFlare();
     },1400);
     iLater(()=>{
       G.P.forEach(q=>{
@@ -939,9 +1099,9 @@ body{
         const f=.96/q.k;
         q.mv.style.transform='translate('+((200-q.x)*f).toFixed(1)+'px,'+((130-q.y)*f).toFixed(1)+'px) scale(.5)';
       });
-      sky.classList.add('conv');
+      sky.classList.add('conv');starGainT=.5;
     },3300);
-    iLater(()=>show(cap2,true),4700);
+    iLater(()=>{show(cap2,true);sfxCrystal()},4700);
     iLater(()=>endIntro(true),7300);
   }
 
@@ -953,7 +1113,7 @@ body{
     sky.querySelectorAll('.ripple').forEach(r=>r.remove());
     [cap1,cap2,hintEl,whisperEl].forEach(e=>show(e,false));skipBtn.classList.remove('on');skipBtn.textContent='ข้ามอินโทร';
     beacon.classList.remove('show','flick','nudge','seen','tap','press');beacon.disabled=true;
-    musStop(.4);MUS.level=1;
+    MUS.level=1;bgmGo('silent',2.4);
     G=build();
     intro.classList.remove('play','end','gone');void intro.offsetWidth;intro.classList.add('play');
     if(reduce){
@@ -964,14 +1124,13 @@ body{
       skipBtn.textContent='ไปที่จดหมาย';skipBtn.classList.add('on');
       return;
     }
-    if(snd)musStart();
     iLater(()=>skipBtn.classList.add('on'),1800);
     iLater(showBeacon,2800);
     iLater(()=>show(cap1,true),4400);
   }
   function endIntro(zoom){
     if(state!=='intro')return;
-    clearIT();state='arriving';hideBeacon();show(whisperEl,false);musStop(3);
+    clearIT();state='arriving';hideBeacon();show(whisperEl,false);bgmGo('align',2);
     const finish=()=>{
       intro.classList.add('end');stage.classList.remove('pre');
       if(!reduce&&!zoom)flash.animate([{opacity:0},{opacity:.35},{opacity:0}],{duration:1200,easing:'ease-in-out'});
