@@ -10,7 +10,7 @@ Single static page, no build step. Audio files live in `assets/audio/`, so serve
 3. The letter slides out and types itself.
 
 ## Audio (v1.3)
-Sound is off by default. Nothing is created, loaded or played until the player taps the sound switch (the browser autoplay rule, and the iOS one in particular). That single switch is the master control.
+Sound is on by default and the player can switch it off with the one sound switch (the master control). Browsers only allow audio after a gesture, so nothing is created, loaded or played until the first tap, click or key press anywhere on the page; that gesture starts the music. An "off" choice is remembered in `localStorage` (`sa-sound`).
 
 | Layer | What | How |
 |---|---|---|
@@ -23,7 +23,7 @@ Scenes: **The Silent Night** (intro and discovery) → **The Stars Align** (reve
 Architecture notes
 - Graph: `BGM gain` and `SFX gain` → `master gain` → output. Each bus has its own internal volume (`AUD.bgm`, `AUD.sfx`, `AUD.master`); the page exposes one switch. Tune from the console with `starAlignAudio.setVolume('bgm', 0.5)` or by URL, `?bgm=0.5&sfx=0.8`.
 - Media elements go through `MediaElementSource` because iOS ignores `element.volume`. On `file://` this is not allowed, so volume falls back to `element.volume`.
-- Both elements are unlocked inside the sound-switch tap, so later scene changes can play without another gesture.
+- Both elements are unlocked inside the first gesture (or the sound-switch tap), so later scene changes can play without another gesture.
 - `bgmGo(scene)` is the only way a track starts. It fades the old slot out as the new one fades in, so at most two tracks overlap and only during a crossfade. Asking for the track that is already playing does nothing.
 - Loops dip softly before the end and swell back, to hide the seam.
 - Delayed audio work (fade-out cleanup, prefetch of the next track after a 6 s delay) goes through `aLater`, one registry that `pagehide` clears. Intro timers still use `iLater`.
