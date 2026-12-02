@@ -346,7 +346,7 @@ body{
 <svg class="bgc br" aria-hidden="true"><use href="#cluster"/></svg>
 
 <main class="stage pre" id="stage" lang="th">
-  <button class="snd" id="snd" type="button" aria-pressed="true">ปิดเสียง</button>
+  <button class="snd" id="snd" type="button" aria-pressed="false">เปิดเสียง</button>
   <div class="flash" id="flash"></div>
 
   <section class="intro" id="intro" aria-label="อินโทร">
@@ -502,8 +502,7 @@ body{
      BGM: recorded music, one scene at a time, crossfaded between two media elements.
      SFX: small procedural sounds. Each has its own gain bus and both feed one master bus.
      `snd` is the single master switch. Nothing is created, loaded or played until the first tap on it. */
-  let snd=true, ac, bus=null;   /* sound is on by default; the player can switch it off, and that choice is remembered */
-  try{if(localStorage.getItem('sa-sound')==='off'){snd=false;const b=document.getElementById('snd');b.setAttribute('aria-pressed','false');b.textContent='เปิดเสียง'}}catch(e){}
+  let snd=false, ac, bus=null;   /* sound is off until the player taps the switch (browsers need that tap anyway) */
   const AUD={master:1,bgm:.75,sfx:1};   /* internal volumes, 0..1. The page shows one switch; ?bgm= and ?sfx= or starAlignAudio.setVolume() can tune them */
   {const vol=k=>{const v=parseFloat(q.get(k));return isFinite(v)?Math.max(0,Math.min(1,v)):null};
    const b=vol('bgm'),s=vol('sfx');if(b!==null)AUD.bgm=b;if(s!==null)AUD.sfx=s}
@@ -684,28 +683,8 @@ body{
   },{passive:true,capture:true});
   window.starAlignAudio={setVolume,state:()=>({sound:snd,volumes:{...AUD},scene:BGM.want,fallback:BGM.fallback,tracks:BGM.slots.map(sl=>({name:sl.name,state:sl.state}))})};
 
-  /* browsers allow sound only after a gesture: the first tap, key press or click anywhere starts the music */
-  let primed=false;
-  function prime(e){
-    if(primed||!snd)return;
-    if(e&&e.target&&e.target.closest&&e.target.closest('#snd'))return;   /* the switch handles its own tap */
-    primed=true;
-    ['click','touchend','keydown'].forEach(t=>removeEventListener(t,prime,true));
-    try{audioToggle()}catch(err){}
-  }
-  ['click','touchend','keydown'].forEach(t=>addEventListener(t,prime,true));
-  /* where the browser already allows sound (a site setting, or a visitor it trusts), start at once instead of waiting for a tap */
-  try{
-    const gp=navigator.getAutoplayPolicy;
-    const ok=gp?gp.call(navigator,'mediaelement')==='allowed'&&gp.call(navigator,'audiocontext')==='allowed':AC().state==='running';   /* Chrome has no getAutoplayPolicy: an already-running context means sound is allowed */
-    if(snd&&ok){
-      primed=true;['click','touchend','keydown'].forEach(t=>removeEventListener(t,prime,true));audioToggle();
-    }
-  }catch(e){}
-
   $('#snd').addEventListener('click',e=>{
-    snd=!snd;primed=true;
-    try{localStorage.setItem('sa-sound',snd?'on':'off')}catch(err){}e.currentTarget.setAttribute('aria-pressed',String(snd));
+    snd=!snd;e.currentTarget.setAttribute('aria-pressed',String(snd));
     e.currentTarget.textContent=snd?'ปิดเสียง':'เปิดเสียง';
     try{audioToggle()}catch(err){}
     if(snd)sfxPlay(t=>tone(987.77,t,.9,.04));
