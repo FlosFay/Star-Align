@@ -2,28 +2,24 @@ STAR ALIGN — RELEASE CANDIDATE REPORT
 Date: 2026-12-02    Repo: FlosFay/Star-Align (public), branch main
 Target: Thu 3 Dec 2569 (2026-12-03) 14:00 ICT
 
-VERDICT: NOT YET RELEASABLE — ONE BLOCKER, ONLY YOU CAN CLEAR IT (2 minutes)
-GitHub Pages is not enabled on the repo, so every deploy run fails at the step
-"configure-pages" (4 runs so far, all failed there; checks and build steps pass).
-I cannot enable it: the GitHub API path for Pages is blocked from my environment (HTTP 403).
-
-  DO THIS: repo Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
-  Then Actions tab -> "Deploy to GitHub Pages" -> Re-run all jobs (or push any commit).
-  Expected Public URL:  https://flosfay.github.io/Star-Align/
-  (expected from GitHub's naming rule, NOT yet confirmed live)
+VERDICT: DEPLOYED. Remaining items are your own checks on real devices (section 5).
+Pages was enabled (Settings -> Pages -> Source: GitHub Actions) and the workflow now passes.
+Last updated: 2026-12-02 13:25 ICT (after the first version of this report).
 
 1. PUBLIC DEPLOYMENT URL
-Not live yet (see blocker). Hosting strategy: the repo is now PUBLIC, so GitHub Pages
-works on a free account. Note that the repo, including the music files and
-assets/audio/source/ originals, is publicly downloadable.
-Backup if Pages gives trouble: Netlify / Cloudflare Pages / Vercel,
+  https://flosfay.github.io/Star-Align/
+Confirmed: workflow run 6 (commit ed04350) and run 7 (commit 452022f) both completed with success.
+Confirmed: an independent page fetch of that URL returned the page titled "Star Align" with the Thai text (button "เปิดเสียง", letter, date and time).
+NOT confirmed: that the mp3 files load from the live site and play (my environment cannot reach that host directly). Please check on your phone.
+Hosting: repo is PUBLIC, so Pages works on a free account. The music files and assets/audio/source/ originals are publicly downloadable.
+Backup if Pages ever gives trouble: Netlify / Cloudflare Pages / Vercel,
 build command "python3 scripts/build-site.py site", output directory "site".
 
 2. BUILD / WORKFLOW RESULT
 - scripts/check.py: 7/7 pass (JS syntax, 3 audio files 4.0 MB, no source/ references, fonts-only external hosts, reduced-motion, visibility, pagehide).
 - scripts/build-site.py: builds site/ correctly; asset paths are relative, so they work under the /Star-Align/ subpath.
-- Workflow runs on GitHub: steps Checkout, Setup Node, Checks, Build site = success; configure-pages = FAILURE (Pages not enabled); upload and deploy skipped.
-- The workflow file itself needs no change once Pages is enabled. I did not add the "enablement" option because it needs a personal token.
+- Workflow history: runs 1-5 failed at configure-pages because Pages was not enabled yet. After Pages was enabled, runs 6 and 7 passed all steps (checks, build, upload, deploy).
+- The workflow file needed no change.
 - Action versions (checkout v4, setup-node v4, configure-pages v5, upload-pages-artifact v3, deploy-pages v4) ran without version errors.
 
 3. CONTENT / CLEANUP DONE
@@ -46,7 +42,7 @@ Earlier rounds (same session): Replay x15 leaves no timers/oscillators; hidden t
 NOT PASSED / NOT DONE
 - Real Android and real iOS Safari: not tested. No device or WebKit available to me. Only Chromium emulation. The iOS audio path (unlock inside the first tap, Web Audio gain instead of element.volume) is written to Apple's rules but unproven.
 - Real listening: I have not heard the audio, so loudness balance between music and effects is unchecked. Adjustable with ?bgm= and ?sfx= (0 to 1).
-- Public URL, deployed page: not tested (blocked, see top).
+- Deployed page: loaded and read by an independent fetch only. Not played through in a browser by me, so audio on the live site is unverified.
 - Chromium-only layout; Safari-specific rendering (e.g. SVG transform-origin, backdrop-filter) unverified.
 
 5. KNOWN ISSUES / POST-RELEASE
@@ -56,10 +52,12 @@ NOT PASSED / NOT DONE
 - Google Fonts are loaded from Google servers; offline or blocked networks fall back to system fonts.
 - Sound effects are synthesised, not recorded samples.
 - RSVP has no backend: replies must come back by message.
+- Without ?c= the light colour is now RANDOM each visit (6 colours). A given player gets a different colour every time unless the link has ?c=. Tested: 12 loads gave all 6 colours; ?c=mint gives mint.
 - Sound switch overlaps the very top of the letter on small phones when scrolled to the top (cosmetic).
 
 6. FINAL STEPS FOR YOU (in order)
-1) Settings -> Pages -> Source: GitHub Actions.   2) Re-run the workflow; confirm green.
-3) Open https://flosfay.github.io/Star-Align/ on your own phone (iPhone and Android if you can), tap "เปิดเสียง", play through to the letter.
-4) Confirm the meeting-place row.   5) Send personalised links: https://flosfay.github.io/Star-Align/?to=NAME&c=COLOR
-   (colours: blue, violet, peach, mint, pink, coral).
+1) Open https://flosfay.github.io/Star-Align/ on your own phone (iPhone and Android if you can), tap "เปิดเสียง", play through to the letter. Music should play; if it is silent or only synthetic bleeps, tell me.
+2) Confirm the meeting-place row.
+3) Send personalised links: https://flosfay.github.io/Star-Align/?to=NAME&c=COLOR
+   (colours: blue, violet, peach, mint, pink, coral; leave c= out for a random colour).
+4) To prepare links with the name box and swatches: add ?edit=1.
