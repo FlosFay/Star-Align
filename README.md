@@ -35,7 +35,7 @@ Architecture notes
 
 ## Personalising a link
 - `?to=Name` sets the recipient (default: นักผจญภัย)
-- `?c=blue|violet|peach|mint|pink|coral` sets the player's light colour
+- `?c=blue|violet|peach|mint|pink|coral` sets the player's light colour (without it, a random colour is picked on each visit)
 
 Example: `index.html?to=Mira&c=mint`
 

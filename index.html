@@ -478,6 +478,7 @@ body{
   const q=new URLSearchParams(location.search);
   let who=(q.get('to')||'นักผจญภัย').slice(0,20);
   if(LIGHTS[q.get('c')]) lightKey=q.get('c');
+  else{const ks=Object.keys(LIGHTS);lightKey=ks[(Math.random()*ks.length)|0]}   /* no valid ?c= : a random colour each visit */
 
   function setName(v){
     who=(v||'').trim().slice(0,20)||'นักผจญภัย';
