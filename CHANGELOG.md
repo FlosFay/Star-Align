@@ -1,5 +1,13 @@
 # Patch Notes — Star Align (ดาราร้อยเรียง)
 
+## v1.3.1 — Release Candidate
+- ลบข้อความคำใบ้ตัวอย่างของ Easter Egg ออก (ดอกไม้ข้างลายเซ็นเป็นเครื่องประดับเท่านั้น)
+- ปุ่ม "ฉันพร้อมออกเดินทาง" ยังไม่ส่งข้อมูล แต่ข้อความหลังกดบอกตรงๆ ให้แจ้งผู้เล่าเรื่องโดยตรง
+- ช่องชื่อผู้รับและสีที่เป็นตัวควบคุมสำหรับเตรียมลิงก์ ซ่อนไว้ (เปิดดูด้วย `?edit=1`)
+- เพิ่ม pipeline: `scripts/check.py`, `scripts/build-site.py`, GitHub Actions deploy
+- README แก้ให้ตรงกับเนื้อหาจริง
+- สถานะ: ยังรอเปิด GitHub Pages ที่ Settings → Pages → Source: GitHub Actions (ดู RELEASE-REPORT.txt)
+
 ## v1.3 — Audio Integration & Experience Refinement
 
 ### เพลงประกอบ (BGM)

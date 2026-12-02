@@ -39,9 +39,12 @@ Architecture notes
 
 Example: `index.html?to=Mira&c=mint`
 
+To prepare links: add `?edit=1` to show the recipient name box and colour swatches under the envelope (hidden for players), then copy the `to` and `c` values into the link you send.
+
 ## Notes
-- Letter text, date and links are sample content, edit them in `index.html`.
-- The RSVP button is a placeholder, it does not send anything yet.
+- The letter text, date (Thu 3 Dec 2569, 14:00 ICT), meeting place and preparation line are final content, edit them in `index.html` (`.msg` and `.facts`).
+- The "ฉันพร้อมออกเดินทาง" button does not send anything (no backend). After a tap it tells the player to confirm with the storyteller directly.
+- The flower in the sign-off is decorative only.
 
 ## Deploying (GitHub Pages)
 `index.html` is kept in the artifact format (no doctype or head). For hosting, `scripts/build-site.py` wraps it with doctype, charset, viewport and base reset into `site/`, and copies `assets/audio/` without `source/`.

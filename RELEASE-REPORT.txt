@@ -1,0 +1,65 @@
+STAR ALIGN — RELEASE CANDIDATE REPORT
+Date: 2026-12-02    Repo: FlosFay/Star-Align (public), branch main
+Target: Thu 3 Dec 2569 (2026-12-03) 14:00 ICT
+
+VERDICT: NOT YET RELEASABLE — ONE BLOCKER, ONLY YOU CAN CLEAR IT (2 minutes)
+GitHub Pages is not enabled on the repo, so every deploy run fails at the step
+"configure-pages" (4 runs so far, all failed there; checks and build steps pass).
+I cannot enable it: the GitHub API path for Pages is blocked from my environment (HTTP 403).
+
+  DO THIS: repo Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+  Then Actions tab -> "Deploy to GitHub Pages" -> Re-run all jobs (or push any commit).
+  Expected Public URL:  https://flosfay.github.io/Star-Align/
+  (expected from GitHub's naming rule, NOT yet confirmed live)
+
+1. PUBLIC DEPLOYMENT URL
+Not live yet (see blocker). Hosting strategy: the repo is now PUBLIC, so GitHub Pages
+works on a free account. Note that the repo, including the music files and
+assets/audio/source/ originals, is publicly downloadable.
+Backup if Pages gives trouble: Netlify / Cloudflare Pages / Vercel,
+build command "python3 scripts/build-site.py site", output directory "site".
+
+2. BUILD / WORKFLOW RESULT
+- scripts/check.py: 7/7 pass (JS syntax, 3 audio files 4.0 MB, no source/ references, fonts-only external hosts, reduced-motion, visibility, pagehide).
+- scripts/build-site.py: builds site/ correctly; asset paths are relative, so they work under the /Star-Align/ subpath.
+- Workflow runs on GitHub: steps Checkout, Setup Node, Checks, Build site = success; configure-pages = FAILURE (Pages not enabled); upload and deploy skipped.
+- The workflow file itself needs no change once Pages is enabled. I did not add the "enablement" option because it needs a personal token.
+- Action versions (checkout v4, setup-node v4, configure-pages v5, upload-pages-artifact v3, deploy-pages v4) ran without version errors.
+
+3. CONTENT / CLEANUP DONE
+- README no longer says the letter/date is sample content; documents final content, ?edit=1, and the join button behaviour.
+- Easter egg: the sample hint ("คำใบ้ตัวอย่าง: ดาวดวงที่ห้า...") is removed. The flower beside the signature is now decorative only (not a button). I did not invent a new hint (no new lore without approval). If you want a real hint, send the text.
+- RSVP button: still sends nothing (no backend, as scoped). After a tap it now says "ปุ่มนี้ยังไม่ได้ส่งคำตอบไปที่ใด กรุณาแจ้งผู้เล่าเรื่องโดยตรงว่าท่านพร้อมออกเดินทาง" so nobody thinks a reply was sent.
+- The demo controls under the envelope (name box "ตัวอย่างผู้รับ", colour swatches) were visible to every visitor. They are now hidden; add ?edit=1 to the URL to show them when preparing personalised links. "ดูอินโทรอีกครั้ง" stays visible.
+- Removed the line "เป็นตัวอย่างสำหรับเดโม" from the letter (earlier commit).
+
+4. TESTS (Chromium via Playwright on the built site/ over local http)
+Run on 4 viewports: desktop 1280x720, iPhone 13, Galaxy S5, 320x568 touch. Each: 16 checks, all PASS:
+  Thai text renders; demo controls hidden; discovery completes by tapping; intro ends and
+  crossfades into the envelope; music scene follows (silent -> align -> letter); letter opens;
+  typewriter finishes (~16 s); no horizontal overflow; join note is the honest text;
+  no "ตัวอย่าง/เดโม" text visible anywhere; fold back; Replay intro; Skip; exactly one
+  active music track after Skip; zero console errors and zero failed requests (Google Fonts excluded).
+Also PASS: ?to=Mira&c=mint personalises the envelope; ?edit=1 shows controls; reduced-motion reaches the letter.
+Earlier rounds (same session): Replay x15 leaves no timers/oscillators; hidden tab stops audio and canvas; sound off stops all tracks.
+
+NOT PASSED / NOT DONE
+- Real Android and real iOS Safari: not tested. No device or WebKit available to me. Only Chromium emulation. The iOS audio path (unlock inside the first tap, Web Audio gain instead of element.volume) is written to Apple's rules but unproven.
+- Real listening: I have not heard the audio, so loudness balance between music and effects is unchecked. Adjustable with ?bgm= and ?sfx= (0 to 1).
+- Public URL, deployed page: not tested (blocked, see top).
+- Chromium-only layout; Safari-specific rendering (e.g. SVG transform-origin, backdrop-filter) unverified.
+
+5. KNOWN ISSUES / POST-RELEASE
+- Sound starts only after a tap on "เปิดเสียง" (browser rule, by decision). A "tap to begin" gate would allow music from the first second; not done (scope).
+- Meeting place row ("Foundry VTT และห้องเสียงใน Discord") was drafted by me. You have not explicitly confirmed it. Please check before sending.
+- Source originals in assets/audio/source/ are public in the repo. Remove from the repo if the music licence does not allow sharing.
+- Google Fonts are loaded from Google servers; offline or blocked networks fall back to system fonts.
+- Sound effects are synthesised, not recorded samples.
+- RSVP has no backend: replies must come back by message.
+- Sound switch overlaps the very top of the letter on small phones when scrolled to the top (cosmetic).
+
+6. FINAL STEPS FOR YOU (in order)
+1) Settings -> Pages -> Source: GitHub Actions.   2) Re-run the workflow; confirm green.
+3) Open https://flosfay.github.io/Star-Align/ on your own phone (iPhone and Android if you can), tap "เปิดเสียง", play through to the letter.
+4) Confirm the meeting-place row.   5) Send personalised links: https://flosfay.github.io/Star-Align/?to=NAME&c=COLOR
+   (colours: blue, violet, peach, mint, pink, coral).

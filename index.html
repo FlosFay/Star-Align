@@ -113,6 +113,7 @@ body{
 @keyframes hintIn{from{opacity:0}to{opacity:1}}
 .dock{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;max-width:100%;padding:10px 14px;border-radius:14px;
   background:rgba(18,27,62,.55);border:1px solid rgba(154,168,255,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .9s ease .9s}
+.dock:not(.edit) label,.dock:not(.edit) input,.dock:not(.edit) .sws{display:none}   /* recipient/colour controls are for preparing links, shown only with ?edit=1 */
 .dock label{font:400 12px var(--f-body);color:#b9c0f2}
 .dock input{width:9.5em;padding:8px 12px;border-radius:10px;font:400 16px var(--f-body);color:#eef0ff;background:rgba(255,255,255,.06);border:1px solid rgba(154,168,255,.32)}
 .sws{display:flex;gap:8px}
@@ -279,10 +280,8 @@ body{
 .foot{margin-top:6px;text-align:center}
 .quote{margin:0;font:italic 300 19px/1.7 var(--f-serif-th);color:var(--ink)}
 .sign{margin:10px 0 0;display:flex;align-items:center;justify-content:center;gap:6px;font:400 13px var(--f-body);color:var(--ink-soft)}
-.egg{width:34px;height:34px;padding:0;border:0;background:none;cursor:pointer;color:var(--light-ink);opacity:.7}
+.egg{width:34px;height:34px;padding:0;border:0;background:none;display:inline-block;color:var(--light-ink);opacity:.7}
 .egg svg{width:100%;height:100%}
-.secret{margin:6px 0 0;font:italic 400 14px var(--f-serif-th);color:var(--light-ink)}
-.sample{margin:12px 0 0;text-align:center;font:400 11.5px var(--f-body);color:var(--ink-soft)}
 
 @media (max-width:460px){.facts div{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){
@@ -449,9 +448,8 @@ body{
         <div class="divider"></div>
         <p class="quote">ด้วยความคิดถึงและความหวังเสมอมา</p>
         <p class="sign">ผู้เฝ้ามองดวงดาว
-          <button class="egg" id="egg" type="button" aria-label="ดอกไม้ที่ซ่อนอยู่" aria-expanded="false"><svg aria-hidden="true"><use href="#flower"/></svg></button>
+          <span class="egg" aria-hidden="true"><svg aria-hidden="true"><use href="#flower"/></svg></span>
         </p>
-        <p class="secret" id="secret" hidden>คำใบ้ตัวอย่าง: ดาวดวงที่ห้าไม่ได้อยู่บนฟ้า</p>
       </div>
     </article>
   </section>
@@ -496,6 +494,7 @@ body{
     b.style.setProperty('--c',L.c); b.setAttribute('aria-label','แสงสี'+L.th);
     b.addEventListener('click',()=>setLight(k)); $('#sws').appendChild(b);
   });
+  if(q.has('edit'))dock.classList.add('edit');
   $('#nameInput').value=who;
   $('#nameInput').addEventListener('input',e=>setName(e.target.value));
   setName(who); setLight(lightKey);
@@ -811,7 +810,6 @@ body{
       burst.classList.remove('on');
       card.classList.remove('done');paint(0);skip=false;
       $('#joinBtn').setAttribute('aria-pressed','false');$('#joinBtn').textContent='ฉันพร้อมออกเดินทาง';$('#joinNote').textContent='';
-      $('#secret').hidden=true;$('#egg').setAttribute('aria-expanded','false');
       void env.offsetWidth;
       env.classList.remove('reset');
       stage.classList.remove('opened');dock.inert=false;state='closed';
@@ -824,12 +822,8 @@ body{
     const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';
     b.setAttribute('aria-pressed',String(on));
     b.textContent=on?'พร้อมแล้ว':'ฉันพร้อมออกเดินทาง';
-    $('#joinNote').textContent=on?'ปุ่มนี้เป็นตัวอย่าง ในเวอร์ชันจริงจะส่งสัญญาณไปหา GM':'';
+    $('#joinNote').textContent=on?'ปุ่มนี้ยังไม่ได้ส่งคำตอบไปที่ใด กรุณาแจ้งผู้เล่าเรื่องโดยตรงว่าท่านพร้อมออกเดินทาง':'';
     if(on&&!reduce){const r=b.getBoundingClientRect();spawn(r.left+r.width/2,r.top+r.height/2,26,{s:2.6,r:4,max:1300,c:undefined});chime()}
-  });
-  $('#egg').addEventListener('click',e=>{
-    const s=$('#secret');s.hidden=!s.hidden;e.currentTarget.setAttribute('aria-expanded',String(!s.hidden));
-    if(!s.hidden&&!reduce){const r=e.currentTarget.getBoundingClientRect();spawn(r.left+r.width/2,r.top+r.height/2,18,{s:2,r:3.5,max:1200})}
   });
 
   /* intro: a constellation threads itself together, different every time */
