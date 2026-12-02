@@ -694,6 +694,14 @@ body{
     try{audioToggle()}catch(err){}
   }
   ['click','touchend','keydown'].forEach(t=>addEventListener(t,prime,true));
+  /* where the browser already allows sound (a site setting, or a visitor it trusts), start at once instead of waiting for a tap */
+  try{
+    const gp=navigator.getAutoplayPolicy;
+    const ok=gp?gp.call(navigator,'mediaelement')==='allowed'&&gp.call(navigator,'audiocontext')==='allowed':AC().state==='running';   /* Chrome has no getAutoplayPolicy: an already-running context means sound is allowed */
+    if(snd&&ok){
+      primed=true;['click','touchend','keydown'].forEach(t=>removeEventListener(t,prime,true));audioToggle();
+    }
+  }catch(e){}
 
   $('#snd').addEventListener('click',e=>{
     snd=!snd;primed=true;

@@ -10,7 +10,7 @@ Single static page, no build step. Audio files live in `assets/audio/`, so serve
 3. The letter slides out and types itself.
 
 ## Audio (v1.3)
-Sound is on by default and the player can switch it off with the one sound switch (the master control). Browsers only allow audio after a gesture, so nothing is created, loaded or played until the first tap, click or key press anywhere on the page; that gesture starts the music. An "off" choice is remembered in `localStorage` (`sa-sound`).
+Sound is on by default and the player can switch it off with the one sound switch (the master control). Browsers only allow audio after a gesture, so nothing is created, loaded or played until the first tap, click or key press anywhere on the page; that gesture starts the music. Where the browser already allows sound (a site setting, or a visitor it trusts) the music starts on load instead. An "off" choice is remembered in `localStorage` (`sa-sound`).
 
 | Layer | What | How |
 |---|---|---|
