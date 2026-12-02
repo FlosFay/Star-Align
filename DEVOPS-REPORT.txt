@@ -1,0 +1,53 @@
+STAR ALIGN — DEVOPS REPORT
+Date: 2026-12-02    Repo: FlosFay/Star-Align (private), branch main
+
+1. WHAT WAS DONE
+- scripts/check.py       Pre-deploy checks (see section 3).
+- scripts/build-site.py  Turns index.html into a hosting-ready site/ folder.
+- .github/workflows/pages.yml  On every push to main: checks -> build -> publish to GitHub Pages.
+- .gitignore             Ignores site/, node_modules/, .DS_Store.
+- README.md              New "Deploying (GitHub Pages)" section.
+Commit cab0b96 was pushed to main (the push, including the workflow file, was accepted).
+
+2. WHY A BUILD STEP EXISTS
+index.html is kept in the Claude artifact format: no <!doctype>, no <meta charset>,
+no viewport meta (the artifact viewer adds them). On a normal host this breaks
+Thai text (garbled characters) and mobile scaling (page rendered at 980px).
+build-site.py adds doctype, charset, viewport and the same base reset, and copies
+assets/audio/ without source/. The page itself still has no build step in the
+sense of the Master Spec: index.html stays the single source of truth, the script
+only prepends a head.
+
+3. CHECKS (all pass locally)
+ok  inline JS syntax
+ok  3 audio files present, 4.0 MB total (limit 6 MB)
+ok  page does not reference assets/audio/source/ originals
+ok  external hosts: Google Fonts only
+ok  reduced-motion support present
+ok  visibility handling present
+ok  pagehide handling present
+Negative test: removing one mp3 makes the check fail with "missing assets/audio/...", as intended.
+
+4. BUILT SITE TEST (local http server, iPhone 13 emulation, Chromium)
+- Viewport 390px, no horizontal overflow, lang="th", Thai button text correct.
+- Sound switch tap starts The Silent Night (track state "on").
+- No page errors.
+
+5. WHAT STILL NEEDS YOU (I cannot do or see these from here)
+a) Enable Pages: repo Settings -> Pages -> Source: "GitHub Actions". Until then the workflow will fail at the deploy step.
+b) The repo is PRIVATE. GitHub Pages on a private repo needs a paid GitHub plan
+   (Pro/Team). On a free account either make the repo public, or host the site/
+   folder elsewhere (Netlify, Cloudflare Pages, Vercel: drop-in static hosting,
+   build command "python3 scripts/build-site.py site", output directory "site").
+   Note that a public repo also exposes the music files and source/ originals.
+c) I have not seen the workflow run on GitHub. Check the Actions tab after the first push to main.
+d) The Actions versions used (checkout v4, setup-node v4, configure-pages v5,
+   upload-pages-artifact v3, deploy-pages v4) were written from memory, not verified against current releases.
+e) Not done: custom domain, HTTPS headers, cache headers for the mp3s (GitHub Pages sets its own), uptime monitoring.
+f) Not verified anywhere: real Safari/iOS and Android playback, and listening level.
+
+6. HOW TO RUN LOCALLY
+  python3 scripts/check.py
+  python3 scripts/build-site.py && cd site && python3 -m http.server
+  open http://localhost:8000
+Artifact preview: https://claude.ai/artifact/PzmoUjfUJaA9ArEEhs9Rmj (Claude viewer only, private).
