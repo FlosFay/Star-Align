@@ -42,3 +42,10 @@ Example: `index.html?to=Mira&c=mint`
 ## Notes
 - Letter text, date and links are sample content, edit them in `index.html`.
 - The RSVP button is a placeholder, it does not send anything yet.
+
+## Deploying (GitHub Pages)
+`index.html` is kept in the artifact format (no doctype or head). For hosting, `scripts/build-site.py` wraps it with doctype, charset, viewport and base reset into `site/`, and copies `assets/audio/` without `source/`.
+
+- `python3 scripts/check.py` runs the pre-deploy checks (JS syntax, audio files present and under 6 MB, no stray external hosts, reduced-motion and visibility handling).
+- `.github/workflows/pages.yml` runs both on every push to `main` and publishes `site/`. One-time setup: repo Settings → Pages → Source: GitHub Actions.
+- Local preview: `python3 scripts/build-site.py && cd site && python3 -m http.server`.
